@@ -105,7 +105,7 @@ export default function Departments() {
       {loading ? (
         <div className="empty-state">
           <div className="spinner" />
-          <p>Loading departments...</p>
+          <p>Loading departments..</p>
         </div>
       ) : (
         <div className="grid-3">

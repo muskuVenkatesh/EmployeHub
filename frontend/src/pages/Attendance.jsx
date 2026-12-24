@@ -196,8 +196,8 @@ export default function Attendance() {
                   <th>Date</th>
                   <th>Employee</th>
                   <th>Department</th>
-                  <th>Check In</th>
-                  <th>Check Out</th>
+                  <th>Check In Time</th>
+                  <th>Check Out Time</th>
                   <th>Hours</th>
                   <th>Status</th>
                   <th>Notes</th>

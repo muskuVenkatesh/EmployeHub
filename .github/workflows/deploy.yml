@@ -1,83 +1,102 @@
-name: PeopleHub CI/CD (AWS ECR & ECS)
+name: EmployeHub CI/CD (EC2 Runner -> ECR -> ECS)
 
+# Trigger ONLY on push to main (never pull_request on a public self-hosted runner)
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
 
+# Required so GitHub can issue an OIDC token to assume our AWS IAM role
 permissions:
   id-token: write
   contents: read
 
+# Match the exact AWS resource names created in ap-south-2
 env:
-  AWS_REGION: us-east-1
-  ECR_BACKEND_REPO: peoplehub-backend
-  ECR_FRONTEND_REPO: peoplehub-frontend
-  ECS_CLUSTER: peoplehub-cluster
-  ECS_BACKEND_SERVICE: peoplehub-backend-svc
-  ECS_FRONTEND_SERVICE: peoplehub-frontend-svc
+  AWS_REGION: ap-south-2
+  ECR_BACKEND_REPO: employehub-backend
+  ECR_FRONTEND_REPO: employehub-frontend
+  ECS_CLUSTER: employehub-cluster
+  ECS_BACKEND_SERVICE: employehub-backend-svc
+  ECS_FRONTEND_SERVICE: employehub-frontend-svc
 
 jobs:
-  test-and-build:
-    name: Test Backend & Build Frontend
-    runs-on: ubuntu-latest
+  build-test-deploy:
+    name: Build, Smoke Test, Push to ECR & Deploy to ECS
+    runs-on: self-hosted
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source code
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install & test backend
-        working-directory: backend
+      - name: Run backend unit tests in Node 20 container
         run: |
-          npm install
-          npm test
+          docker run --rm -v "$PWD/backend:/app" -w /app \
+            node:20-alpine npm test
 
-      - name: Install & build frontend
-        working-directory: frontend
-        run: |
-          npm install
-          npm run build
-
-  deploy:
-    name: Push to ECR & Deploy to ECS Fargate
-    needs: test-and-build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Configure AWS Credentials (OIDC)
+      - name: Authenticate to AWS using OIDC (temporary token)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Login to Amazon ECR
+      - name: Login Docker to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build & push backend image
+      - name: Build backend & frontend Docker images
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           TAG: ${{ github.sha }}
         run: |
-          docker build -t $REGISTRY/$ECR_BACKEND_REPO:$TAG -t $REGISTRY/$ECR_BACKEND_REPO:latest ./backend
-          docker push $REGISTRY/$ECR_BACKEND_REPO:$TAG
-          docker push $REGISTRY/$ECR_BACKEND_REPO:latest
+          docker build \
+            -t "$REGISTRY/$ECR_BACKEND_REPO:$TAG" \
+            -t "$REGISTRY/$ECR_BACKEND_REPO:latest" \
+            ./backend
 
-      - name: Build & push frontend image
+          docker build --build-arg VITE_API_URL=/api \
+            -t "$REGISTRY/$ECR_FRONTEND_REPO:$TAG" \
+            -t "$REGISTRY/$ECR_FRONTEND_REPO:latest" \
+            ./frontend
+
+      - name: Smoke test new frontend container (port 8080)
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           TAG: ${{ github.sha }}
         run: |
-          docker build --build-arg VITE_API_URL=/api -t $REGISTRY/$ECR_FRONTEND_REPO:$TAG -t $REGISTRY/$ECR_FRONTEND_REPO:latest ./frontend
-          docker push $REGISTRY/$ECR_FRONTEND_REPO:$TAG
-          docker push $REGISTRY/$ECR_FRONTEND_REPO:latest
+          docker rm -f smoke-fe || true
+          docker run -d --name smoke-fe -p 8080:80 "$REGISTRY/$ECR_FRONTEND_REPO:$TAG"
+          sleep 3
+          curl -fsS http://localhost:8080/healthz
+          docker rm -f smoke-fe
 
-      - name: Trigger ECS rolling deployment
+      - name: Push images to Amazon ECR
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
         run: |
-          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_BACKEND_SERVICE" --force-new-deployment
-          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_FRONTEND_SERVICE" --force-new-deployment
+          docker push "$REGISTRY/$ECR_BACKEND_REPO:$TAG"
+          docker push "$REGISTRY/$ECR_BACKEND_REPO:latest"
+          docker push "$REGISTRY/$ECR_FRONTEND_REPO:$TAG"
+          docker push "$REGISTRY/$ECR_FRONTEND_REPO:latest"
+
+      - name: Deploy updated images to Amazon ECS
+        run: |
+          for SVC in "$ECS_BACKEND_SERVICE" "$ECS_FRONTEND_SERVICE"; do
+            STATUS=$(aws ecs describe-services \
+              --cluster "$ECS_CLUSTER" \
+              --services "$SVC" \
+              --query 'services[0].status' \
+              --output text 2>/dev/null || echo "MISSING")
+            if [ "$STATUS" = "ACTIVE" ]; then
+              echo "Deploying $SVC..."
+              aws ecs update-service \
+                --cluster "$ECS_CLUSTER" \
+                --service "$SVC" \
+                --force-new-deployment
+            else
+              echo "Service $SVC not created yet (status: $STATUS). Skipping deploy on first run."
+            fi
+          done
+
+      - name: Clean up dangling Docker layers
+        if: always()
+        run: docker image prune -f
