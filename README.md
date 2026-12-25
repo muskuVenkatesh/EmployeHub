@@ -342,38 +342,6 @@ Shows `employehub-backend:3` deploying with old task drain completed (`All old t
 
 ---
 
-## 5. Screenshots Index
-
-Every screenshot in `docs/` is embedded directly inside its matching section above (nothing is duplicated in one gallery). Use this quick index to jump straight to any service screenshot:
-
-| # | AWS Service / Component | File in `docs/` | Embedded In |
-| --- | --- | --- | --- |
-| 1 | Complete AWS Architecture Diagram | `aws-architecture.png` | [Section 2](#2-architecture-diagram) |
-| 2 | CI/CD Pipeline Diagram | `architecture.png` | [Section 2](#2-architecture-diagram) |
-| 3 | VPC (`employehub-vpc`) | `Screenshot 2026-12-25 at 12.24.17 AM.png` | [Section 4.1](#41-amazon-vpc-subnets-route-tables--security-groups) |
-| 4 | Subnets (Public & Private) | `Screenshot 2026-12-25 at 12.24.24 AM.png` | [Section 4.1](#41-amazon-vpc-subnets-route-tables--security-groups) |
-| 5 | Route Tables | `Screenshot 2026-12-25 at 12.24.28 AM.png` | [Section 4.1](#41-amazon-vpc-subnets-route-tables--security-groups) |
-| 6 | Security Groups | `Screenshot 2026-12-25 at 12.24.35 AM.png` | [Section 4.1](#41-amazon-vpc-subnets-route-tables--security-groups) |
-| 7 | IAM Role: `ecsInstanceRole` | `Screenshot 2026-12-25 at 12.25.16 AM.png` | [Section 4.2](#42-aws-iam-roles--oidc-identity-provider) |
-| 8 | IAM Role: `ecsTaskExecutionRole` | `Screenshot 2026-12-25 at 12.25.39 AM.png` | [Section 4.2](#42-aws-iam-roles--oidc-identity-provider) |
-| 9 | EC2 Instance (`i-07ec17eb3e8de4bd7`) | `Screenshot 2026-12-25 at 12.32.58 AM.png` | [Section 4.3](#43-amazon-ec2--github-actions-self-hosted-runner) |
-| 10 | GitHub Self-Hosted Runner (`systemd`) | `Screenshot 2026-12-24 at 5.29.44 PM.png` | [Section 4.3](#43-amazon-ec2--github-actions-self-hosted-runner) |
-| 11 | RDS MySQL Instance (`database-1`) | `Screenshot 2026-12-25 at 12.29.04 AM.png` | [Section 4.4](#44-amazon-rds-mysql-community-8413) |
-| 12 | RDS Subnet Group (`employehub-rds-subnet-group`) | `Screenshot 2026-12-25 at 12.29.14 AM.png` | [Section 4.4](#44-amazon-rds-mysql-community-8413) |
-| 13 | RDS Port `3306` & Version Check | `Screenshot 2026-12-24 at 5.32.27 PM.png` | [Section 4.4](#44-amazon-rds-mysql-community-8413) |
-| 14 | RDS Seed Execution (`npm run db:init`) | `Screenshot 2026-12-24 at 5.37.08 PM.png` | [Section 4.4](#44-amazon-rds-mysql-community-8413) |
-| 15 | RDS Tables & Seeded Employees | `Screenshot 2026-12-24 at 5.37.10 PM.png` | [Section 4.4](#44-amazon-rds-mysql-community-8413) |
-| 16 | SSM Parameter Store (`/employehub/prod/*`) | `Screenshot 2026-12-25 at 12.30.03 AM.png` | [Section 4.5](#45-aws-systems-manager-parameter-store--session-manager) |
-| 17 | Amazon ECR Repositories | `Screenshot 2026-12-25 at 12.31.40 AM.png` | [Section 4.6](#46-amazon-ecr-elastic-container-registry) |
-| 18 | Application Load Balancer (`employehub-alb`) | `Screenshot 2026-12-25 at 12.34.01 AM.png` | [Section 4.7](#47-application-load-balancer-employehub-alb) |
-| 19 | ECS Task Definitions | `Screenshot 2026-12-25 at 12.35.58 AM.png` | [Section 4.8](#48-amazon-ecs-cluster-task-definitions--services) |
-| 20 | ECS Cluster & Services | `Screenshot 2026-12-25 at 12.36.04 AM.png` | [Section 4.8](#48-amazon-ecs-cluster-task-definitions--services) |
-| 21 | ECS Deployment Timeline | `Screenshot 2026-12-24 at 11.33.37 PM.png` | [Section 4.8](#48-amazon-ecs-cluster-task-definitions--services) |
-| 22 | GitHub Actions Successful Run (`1m 5s`) | `Screenshot 2026-12-24 at 11.03.33 PM.png` | [Section 6](#6-cicd-pipeline-workflow) |
-| 23 | Live PeopleHub Dashboard | `Screenshot 2026-12-25 at 12.04.15 AM.png` | [Section 7](#7-how-to-access-the-application) |
-| 24 | Live PeopleHub Reports & Analytics | `Screenshot 2026-12-25 at 12.05.41 AM.png` | [Section 7](#7-how-to-access-the-application) |
-
----
 
 ## 6. CI/CD Pipeline Workflow
 
@@ -401,25 +369,9 @@ flowchart TD
     O --> P["Report Pass / Fail in GitHub Actions"]
 ```
 
-### Actual Pipeline Run (Completed in `1m 5s`)
-
-| Step | Action | Runtime |
-| --- | --- | --- |
-| 1 | Checkout source code (`actions/checkout@v4`) | `1s` |
-| 2 | Run backend unit tests in `node:20-alpine` (`backend/tests/utils.test.js`) | `2s` |
-| 3 | Debug OIDC claims *(temporary step; safe to remove later)* | `1s` |
-| 4 | Authenticate to AWS using OIDC (`aws-actions/configure-aws-credentials@v4`) | `1s` |
-| 5 | Login Docker to Amazon ECR (`aws-actions/amazon-ecr-login@v2`) | `0s` |
-| 6 | Build backend & frontend Docker images (`VITE_API_URL=/api`) | `24s` |
-| 7 | Smoke test new frontend container on port `8080` (`curl -fsS http://localhost:8080/healthz`) | `4s` |
-| 8 | Push images (`:<sha>` and `:latest`) to Amazon ECR | `13s` |
-| 9 | Deploy updated images to ECS (`aws ecs update-service --force-new-deployment`) | `3s` |
-| 10 | Clean up dangling Docker layers (`docker image prune -f`) | `0s` |
+### Actual Pipeline Run
 
 ![GitHub Actions Successful CI/CD Run](docs/Screenshot%202026-12-24%20at%2011.03.33%E2%80%AFPM.png)
-
-> **Cleanup tip:** Lines 35–38 of [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) contain a temporary `Debug OIDC claims` step used while configuring the IAM OIDC trust policy. It prints only non-secret token metadata and can be removed whenever you are done debugging.
-
 ---
 
 ## 7. How to Access the Application
@@ -428,34 +380,16 @@ flowchart TD
    ```text
    http://employehub-alb-1581871956.ap-south-2.elb.amazonaws.com
    ```
-   *(Replace with your ALB DNS name if you recreate the stack. Note that the listener is currently HTTP port `80` — for HTTPS in production, add an ACM TLS certificate and an HTTP→HTTPS redirect.)*
-2. Sign in using one of the demo accounts listed in [Section 1](#demo-login-accounts-seeded-via-npm-run-dbinit) (for example, Admin: `admin@peoplehub.io`).
 
 ### Live Dashboard (`/dashboard`)
-Displays today's attendance shift status, total employees (`14`: 13 active, 1 on leave), present today (`11`), pending leaves (`4`), departments (`6`), 7-day attendance trend, and headcount by department:
 
 ![Live PeopleHub Dashboard](docs/Screenshot%202026-12-25%20at%2012.04.15%E2%80%AFAM.png)
 
 ### Live Reports & Analytics (`/reports`)
-Displays headcount & payroll breakdown, access role distribution (`1` admin, `2` hr, `4` manager, `7` employee), and formula-safe CSV exports (`Employees CSV`, `Attendance CSV`, `Leaves CSV`):
 
 ![Live PeopleHub Reports and Analytics](docs/Screenshot%202026-12-25%20at%2012.05.41%E2%80%AFAM.png)
 
 ### Health Check Endpoints
-
-```bash
-# Backend + RDS MySQL health check (expects 200 OK & "database":"connected")
-curl -i http://employehub-alb-1581871956.ap-south-2.elb.amazonaws.com/api/health
-
-# Frontend Nginx health check (expects 200 OK & "ok")
-curl -i http://employehub-alb-1581871956.ap-south-2.elb.amazonaws.com/healthz
-```
-
-### Key API Endpoints
-
-`GET /api/health`, `POST /api/auth/login`, `GET /api/auth/me`, `GET /api/dashboard`, `/api/employees`, `/api/departments`, `/api/attendance`, `/api/leaves`, `/api/reports/{headcount,attendance,leaves,export/:type,audit}`.
-
----
 
 ## 8. Troubleshooting and Common Issues
 
@@ -481,24 +415,7 @@ timeout 5 bash -c "</dev/tcp/database-1.cdmaom4ui7s0.ap-south-2.rds.amazonaws.co
 MYSQL_PWD="$DB_PASSWORD" mysql -h database-1.cdmaom4ui7s0.ap-south-2.rds.amazonaws.com -P 3306 -u admin -D peoplehub -e "SHOW TABLES; SELECT COUNT(*) FROM employees;"
 ```
 
-### Common Issues & Fixes (Actual Issues Encountered)
 
-| Symptom / Error | Root Cause | Fix |
-| --- | --- | --- |
-| Local login returns `Request failed (403)` | macOS AirPlay uses port `5000` while Express defaults to `5001` | Pointed `frontend/vite.config.js` proxy to `http://localhost:5001` and improved error parsing in `frontend/src/api/client.js`. |
-| Nginx fails in AWS: `host not found in upstream "backend"` | `location /api/` used Docker Compose DNS (`backend:5000`) | Commented out `location /api/` in [`frontend/nginx.conf`](frontend/nginx.conf); ALB routes `/api/*` directly to `employehub-be-tg`. |
-| `tee: /etc/ecs/ecs.config: No such file or directory` | Standard AL2023 AMI doesn't include `ecs-init` | Installed `ecs-init` (`sudo dnf install -y ecs-init`), created `/etc/ecs`, wrote `ECS_CLUSTER=employehub-cluster`, enabled `ecs`. |
-| `ecsTaskExecutionRole` missing in ECS dropdown | Trust policy used `ecs.amazonaws.com` instead of `ecs-tasks.amazonaws.com` | Updated trust relationship principal to `ecs-tasks.amazonaws.com`. |
-| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | GitHub emitted an immutable-ID `sub` claim | Updated `github-actions-employehub-role` trust policy `StringEquals` condition to match the exact `sub` claim. |
-| `Request ARN is invalid` | Whitespace or typo in `AWS_DEPLOY_ROLE_ARN` secret | Re-copied the exact IAM Role ARN with no extra spaces or newlines. |
-| `CannotPullECRContainerError ... ecr:GetAuthorizationToken` | Missing `AmazonECSTaskExecutionRolePolicy` on `ecsTaskExecutionRole` | Attached `AmazonECSTaskExecutionRolePolicy` and forced a new deployment. |
-| `getaddrinfo ENOTFOUND arn:aws:ssm:...` | SSM ARNs configured as plain `Value` instead of `ValueFrom` | Switched the 4 keys to `ValueFrom` (`"secrets"`) in a new task definition revision. |
-| Backend exits with code `1` after fixing SSM | `DB_PORT` set to `peoplehub` and `DB_NAME` missing | Created revision `:3` with `DB_PORT=3306` and `DB_NAME=peoplehub`. |
-| `ssm:GetParameters ... no permissions boundary allows...` | Permissions boundary capped `ecsTaskExecutionRole` | Removed the permissions boundary and retained inline policy `EmployeHubReadSSMParams`. |
-| `insufficient memory available` during deploy | Old container still held memory/port while launching replacement | Set ECS service deployment options to **Min healthy `0%` / Max `100%`**. |
-| `503 Service Temporarily Unavailable` (`awselb/2.0`) | No healthy task registered in Target Group | Check ECS cluster registered instance count, service task status, target group health, and `/ecs/employehub-backend` logs in CloudWatch. |
-
----
 
 ## 9. Security Notes & Best Practices
 
@@ -515,41 +432,4 @@ MYSQL_PWD="$DB_PASSWORD" mysql -h database-1.cdmaom4ui7s0.ap-south-2.rds.amazona
 
 ---
 
-## 10. Local Development & AWS Cleanup
 
-### Run Locally with Docker Compose
-
-```bash
-cp .env.example .env
-docker compose up --build
-```
-- Frontend: `http://localhost`
-- Backend health check: `http://localhost:5000/api/health`
-
-### Run Locally without Docker
-
-```bash
-# 1. Load database schema
-mysql -u root -p < database/schema.sql
-
-# 2. Backend (macOS uses PORT=5001 to avoid AirPlay on 5000)
-cd backend && npm install && npm run db:init && npm run dev
-
-# 3. Run unit tests
-cd backend && npm test
-
-# 4. Frontend (Vite proxies /api -> http://localhost:5001)
-cd frontend && npm install && npm run dev
-```
-
-### AWS Cleanup Order (to Avoid Ongoing Charges)
-
-> **Cost reminder:** `db.m6gd.large` and `t3.medium` incur hourly AWS charges when left running. Delete resources in this order when finished:
-
-1. **ECS:** Scale `employehub-backend-svc` and `employehub-frontend-svc` to `0` → delete both services → delete `employehub-cluster`.
-2. **ALB:** Delete `employehub-alb` → delete target groups `employehub-fe-tg` and `employehub-be-tg`.
-3. **EC2 & Runner:** Deregister the runner in GitHub **Settings → Actions → Runners** → terminate `i-07ec17eb3e8de4bd7`.
-4. **RDS:** Delete `database-1` → delete `employehub-rds-subnet-group`.
-5. **ECR:** Delete `employehub-backend` and `employehub-frontend`.
-6. **SSM & Logs:** Delete `/employehub/prod/*` parameters and `/ecs/employehub-*` log groups.
-7. **VPC & IAM:** Delete `employehub-vpc` → remove `github-actions-employehub-role` and the OIDC provider if unused.
